@@ -18,9 +18,9 @@ const CANVAS_WIDTH = 3600;
 const CANVAS_HEIGHT = 5088;
 
 // 标签固定绘制参数（本地坐标，整体再乘以 scale）
-const TAG_PILL = { w: 408, h: 180, descMaxW: 1700 };
+const TAG_PILL = { w: 408, h: 180, descMaxW: 1860 };
 const TAG_DESC_GAP = 24;
-const TAG_DESC_LINE = 86;
+const TAG_DESC_LINE = 87;
 const INFO_LABEL_FONT = 'bold 72px "HarmonyOS Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif';
 const INFO_VALUE_FONT = '400 72px "HarmonyOS Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif';
 const INFO_LABEL_W = 280;
