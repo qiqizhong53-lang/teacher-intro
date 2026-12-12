@@ -3,17 +3,19 @@
 (function () {
   'use strict';
 
-  // 默认示例数据
+  // 默认示例数据（恐龙老师）
   const defaultData = {
     infoLabels: ['姓名：', '专业：', '岗位：'],
-    infoValues: ['芋圆老师', '跨境电商', '前台行政'],
+    infoValues: ['恐龙老师', 'VEX 机器人教育', 'VEX 竞赛教练'],
     tags: [
-      { title: '性格', desc: '心思细腻，注重细节，乐观积极' },
-      { title: '爱好', desc: '旅游，听音乐' },
-      { title: '教育理念', desc: '教育是唤醒，尊重差异，耐心陪伴学生慢慢进步。' },
-      { title: '教育成绩', desc: '具备K12教育与少儿编程双重行业经验，熟悉中小学生学习特点。\n耐心亲和，善于挖掘孩子优势，重视兴趣激发与逻辑思维培养。\n秉持因材施教的理念，鼓励孩子大胆尝试、主动思考，陪伴孩子快乐成长。' }
+      { title: '性格', desc: ['注重细节，乐观积极；善于观察学生的细微变化，', '并给予针对性引导。'].join(String.fromCharCode(10)) },
+      { title: '爱好', desc: ['踢足球，听音乐，动手搭建机械结构。'].join(String.fromCharCode(10)) },
+      { title: '教育理念', desc: ['教育是唤醒，尊重差异，耐心陪伴学生慢慢进步。', '在 VEX 竞赛中，更看重学生解决问题的能力，', '而非仅仅追求奖项。'].join(String.fromCharCode(10)) },
+      { title: '教育成绩', desc: ['具备 VEX 机器人竞赛指导与少儿编程双重经验，', '熟悉 VEX IQ 赛事体系与中小学生学习特点。', '耐心挖掘孩子在工程设计与编程逻辑方面的优势，', '重视兴趣激发与团队协作能力培养。', '秉持因材施教的理念，鼓励孩子大胆尝试、主动思考，', '陪伴孩子在竞赛与成长中收获自信与能力。'].join(String.fromCharCode(10)) }
     ]
   };
+
+  const LS_KEY = 'posterLayout_konglong';
 
   // 各元素初始布局（基于 3600×5088 画布，单位为画布像素）
   // 已由用户确认的 poster-layout.json 烘焙为模板
@@ -21,10 +23,10 @@
     title: { x: 390, y: 609, w: 2520, scale: 1.07 },
     photoFrame: { x: 2177, y: 1200, w: 1296, scale: 0.9 },
     tags: [
-      { x: 350, y: 1551, scale: 1.07 },
-      { x: 344, y: 1912, scale: 1.14 },
-      { x: 351, y: 2258, scale: 1.07 },
-      { x: 350, y: 2648, scale: 1.07 }
+      { x: 350, y: 1560, scale: 1 },
+      { x: 350, y: 1983, scale: 1 },
+      { x: 350, y: 2319, scale: 1 },
+      { x: 350, y: 2829, scale: 1 }
     ],
     info: { x: 2472, y: 2627, scale: 1 },
     mascot: { x: 2157, y: 3351, w: 1548, scale: 0.87 }
@@ -35,7 +37,7 @@
     infoLabels: defaultData.infoLabels.slice(),
     infoValues: defaultData.infoValues.slice(),
     tags: JSON.parse(JSON.stringify(defaultData.tags)),
-    photoSrc: '',
+    photoSrc: 'assets/photo.png',
     photoPanX: 0,
     photoPanY: 0,
     photoZoom: 1,
@@ -443,7 +445,7 @@
   // 布局持久化
   function saveLayout() {
     try {
-      localStorage.setItem('posterLayout', JSON.stringify(state.layout));
+      localStorage.setItem(LS_KEY, JSON.stringify(state.layout));
       showToast('布局已保存到本地，刷新后仍保留');
     } catch (e) {
       showToast('保存失败：' + e.message);
@@ -458,7 +460,7 @@
   }
 
   function resetLayout() {
-    localStorage.removeItem('posterLayout');
+    localStorage.removeItem(LS_KEY);
     state.layout = JSON.parse(JSON.stringify(defaultLayout));
     state.tags = JSON.parse(JSON.stringify(defaultData.tags));
     state.infoLabels = defaultData.infoLabels.slice();
@@ -489,7 +491,7 @@
   // 初始化
   function init() {
     try {
-      const saved = localStorage.getItem('posterLayout');
+      const saved = localStorage.getItem(LS_KEY);
       if (saved) {
         const parsed = JSON.parse(saved);
         if (parsed && parsed.title && Array.isArray(parsed.tags)) {

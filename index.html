@@ -1,78 +1,160 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <title>穹狼科创教师介绍海报生成器</title>
-  <link rel="stylesheet" href="css/style.css">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>穹狼科创 · 教师团队介绍</title>
+<meta name="description" content="穹狼科创教师团队介绍：Vic、魏延列（Weyli）、恐龙老师，点击查看完整个人介绍。">
+<style>
+  :root{
+    --blue:#1e6ee6;
+    --ink:#12233b;
+    --ink-soft:#5b7391;
+    --line:rgba(30,110,230,.14);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    font-family:"HarmonyOS Sans SC","PingFang SC","Microsoft YaHei",system-ui,-apple-system,sans-serif;
+    color:var(--ink);
+    background:
+      radial-gradient(1100px 600px at 12% -8%, #d8e9ff 0%, rgba(216,233,255,0) 62%),
+      radial-gradient(900px 520px at 92% 4%, #e6f1ff 0%, rgba(230,241,255,0) 60%),
+      linear-gradient(180deg,#f4f9ff 0%,#eef5ff 46%,#f7fbff 100%);
+    min-height:100%;
+    -webkit-font-smoothing:antialiased;
+  }
+  body::before{
+    content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
+    background-image:radial-gradient(rgba(30,110,230,.10) 1px, transparent 1px);
+    background-size:26px 26px;
+    -webkit-mask-image:linear-gradient(180deg,rgba(0,0,0,.55),transparent 70%);
+    mask-image:linear-gradient(180deg,rgba(0,0,0,.55),transparent 70%);
+  }
+  .wrap{position:relative;z-index:1;max-width:1180px;margin:0 auto;padding:64px 28px 72px}
+
+  .brand{display:flex;align-items:center;gap:12px;margin-bottom:44px}
+  .dot{width:34px;height:34px;border-radius:11px;background:linear-gradient(140deg,#3f8bff,#1e5fd0);
+       box-shadow:0 8px 18px -6px rgba(30,110,230,.75);display:grid;place-items:center;color:#fff;font-weight:800;font-size:16px}
+  .brand span{font-size:15px;letter-spacing:.18em;color:var(--ink-soft);font-weight:600}
+
+  .hero{max-width:720px}
+  .eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:700;letter-spacing:.16em;
+           color:var(--blue);background:rgba(30,110,230,.09);border:1px solid var(--line);
+           padding:7px 13px;border-radius:999px;margin-bottom:20px}
+  h1{font-size:clamp(30px,4.4vw,50px);line-height:1.16;letter-spacing:-.5px;font-weight:800}
+  h1 em{font-style:normal;background:linear-gradient(96deg,#1e6ee6,#4aa3ff 62%,#1e6ee6);
+        -webkit-background-clip:text;background-clip:text;color:transparent}
+  .lede{margin-top:16px;font-size:16px;line-height:1.85;color:var(--ink-soft)}
+
+  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:26px;margin-top:52px}
+  .card{
+    position:relative;display:flex;flex-direction:column;
+    background:#fff;border:1px solid rgba(255,255,255,.9);border-radius:22px;
+    box-shadow:0 1px 2px rgba(12,40,80,.05),0 18px 40px -22px rgba(12,50,110,.35);
+    overflow:hidden;text-decoration:none;color:inherit;
+    transition:transform .32s cubic-bezier(.2,.7,.3,1),box-shadow .32s ease,border-color .32s;
+  }
+  .card:hover{transform:translateY(-7px);box-shadow:0 1px 2px rgba(12,40,80,.06),0 30px 56px -24px rgba(12,50,110,.45);border-color:rgba(30,110,230,.3)}
+  .shot{position:relative;aspect-ratio:3600/5088;overflow:hidden;background:#eaf2ff}
+  .shot img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .5s cubic-bezier(.2,.7,.3,1)}
+  .card:hover .shot img{transform:scale(1.03)}
+  .shot::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 62%,rgba(8,38,84,.34) 100%)}
+  .badge{position:absolute;top:14px;left:14px;z-index:2;font-size:12px;font-weight:700;letter-spacing:.06em;
+         color:#0b3f8f;background:rgba(255,255,255,.92);border:1px solid rgba(30,110,230,.18);
+         padding:6px 11px;border-radius:999px}
+  .cta{position:absolute;right:14px;bottom:14px;z-index:2;display:inline-flex;align-items:center;gap:7px;
+       font-size:13px;font-weight:700;color:#fff;background:rgba(30,110,230,.92);
+       padding:9px 14px;border-radius:999px;opacity:0;transform:translateY(6px);transition:.3s}
+  .card:hover .cta{opacity:1;transform:translateY(0)}
+
+  .meta{padding:20px 20px 22px}
+  .name{font-size:21px;font-weight:800;letter-spacing:.01em}
+  .role{margin-top:7px;font-size:14.5px;color:var(--ink-soft);display:flex;align-items:center;gap:8px}
+  .role::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--blue);flex:none}
+  .chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:15px}
+  .chips i{font-style:normal;font-size:12px;color:#2b558f;background:#eef5ff;border:1px solid var(--line);
+           padding:5px 10px;border-radius:8px}
+
+  footer{margin-top:64px;padding-top:26px;border-top:1px solid var(--line);
+         display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;
+         font-size:13.5px;color:var(--ink-soft)}
+  footer b{color:var(--ink);font-weight:700}
+
+  @media (max-width:900px){
+    .grid{grid-template-columns:repeat(2,1fr);gap:20px}
+    .wrap{padding:44px 20px 56px}
+  }
+  @media (max-width:600px){
+    .grid{grid-template-columns:1fr;gap:18px;margin-top:34px}
+    .brand{margin-bottom:30px}
+    .lede{font-size:15px}
+    .card:hover{transform:none}
+  }
+</style>
 </head>
 <body>
-  <div class="workspace">
-    <!-- 海报舞台 -->
-    <main class="stage-wrapper">
-      <div class="stage" id="stage">
-        <img class="layer bg" src="assets/bg.jpg" alt="background">
-        <img class="layer title draggable" data-el="title" src="assets/title.png" alt="title">
+<div class="wrap">
 
-        <!-- 标签由 JS 动态渲染 -->
-        <div id="tags-layer"></div>
+  <div class="brand">
+    <div class="dot">穹</div>
+    <span>QONNWOLF · 科创教育</span>
+  </div>
 
-        <div class="photo-frame draggable" data-el="photoFrame" id="photo-frame">
-          <canvas class="photo" id="photo-canvas" width="1296" height="1394"></canvas>
-          <img class="frame" src="assets/frame.png" alt="frame">
-          <div class="photo-hint" id="photo-hint">双击上传照片</div>
-        </div>
+  <header class="hero">
+    <div class="eyebrow">教师团队 · TEACHERS</div>
+    <h1>认识我们的<em>竞赛教练</em><br>每一位都带孩子真正动手做</h1>
+    <p class="lede">三位教练分别负责 VEX 竞赛体系、赛事策略与技术实现。点击卡片查看完整个人介绍 —— 页面里的文字、照片、版式都能直接修改，改完一键导出 3600×5088 高清海报。</p>
+  </header>
 
-        <div class="info-block draggable" data-el="info" id="info-block">
-          <div class="info-row"><span class="info-label editable" contenteditable="true">姓名：</span><span class="info-value editable" contenteditable="true">芋圆老师</span></div>
-          <div class="info-row"><span class="info-label editable" contenteditable="true">专业：</span><span class="info-value editable" contenteditable="true">跨境电商</span></div>
-          <div class="info-row"><span class="info-label editable" contenteditable="true">岗位：</span><span class="info-value editable" contenteditable="true">前台行政</span></div>
-        </div>
+  <main class="grid">
 
-        <img class="layer mascot draggable" data-el="mascot" src="assets/mascot.png" alt="mascot">
+    <a class="card" href="vic/">
+      <div class="shot">
+        <span class="badge">VEX 总教练</span>
+        <img src="thumb/vic.jpg" alt="Vic 老师个人介绍海报" loading="lazy">
+        <span class="cta">查看介绍 →</span>
       </div>
-    </main>
-  </div>
-
-  <!-- 底部工具栏（固定在图片下方） -->
-  <div class="floating-toolbar" id="toolbar">
-    <div class="tool-group">
-      <div class="btn-row">
-        <button class="btn btn-secondary" id="btn-align">自动对齐</button>
+      <div class="meta">
+        <div class="name">Vic（老师）</div>
+        <div class="role">VEX 机器人教育 · 负责 V5 项目</div>
+        <div class="chips"><i>赛事指导</i><i>机械设计</i><i>编程</i></div>
       </div>
-    </div>
-    <div class="tool-group slider-group">
-      <label>页面缩放</label>
-      <input type="range" id="stage-zoom" min="0.5" max="4" step="0.05" value="1">
-      <span id="stage-zoom-value">1.0x</span>
-    </div>
-    <div class="tool-group slider-group">
-      <label>照片缩放</label>
-      <input type="range" id="photo-zoom" min="0.5" max="3" step="0.01" value="1">
-      <span id="zoom-value">1.0</span>
-    </div>
-    <input type="file" id="photo-input" accept="image/*" style="display:none;">
-    <button class="btn btn-primary" id="btn-export">导出海报</button>
-  </div>
+    </a>
 
-  <div class="toast" id="toast"></div>
+    <a class="card" href="weyli/">
+      <div class="shot">
+        <span class="badge">VEX 机器人总教练</span>
+        <img src="thumb/weyli.jpg" alt="魏延列老师个人介绍海报" loading="lazy">
+        <span class="cta">查看介绍 →</span>
+      </div>
+      <div class="meta">
+        <div class="name">魏延列（Weyli）</div>
+        <div class="role">VEX 机器人教育 · 总教练</div>
+        <div class="chips"><i>赛事裁判</i><i>官方认证教师</i><i>竞赛带队</i></div>
+      </div>
+    </a>
 
-  <!-- 浮动操作按钮：选中标签/信息行时出现 -->
-  <div class="float-actions" id="float-actions">
-    <button id="btn-float-dup">复制</button>
-    <button id="btn-float-del" class="danger">删除</button>
-  </div>
+    <a class="card" href="konglong/">
+      <div class="shot">
+        <span class="badge">VEX 竞赛教练</span>
+        <img src="thumb/konglong.jpg" alt="恐龙老师个人介绍海报" loading="lazy">
+        <span class="cta">查看介绍 →</span>
+      </div>
+      <div class="meta">
+        <div class="name">恐龙老师</div>
+        <div class="role">VEX 机器人教育 · 竞赛教练</div>
+        <div class="chips"><i>VEX IQ</i><i>少儿编程</i><i>工程搭建</i></div>
+      </div>
+    </a>
 
-  <div class="loading-overlay" id="loading">
-    <div class="loading-content">
-      <div class="spinner"></div>
-      <p>正在生成 3600×5088 海报，请稍候…</p>
-    </div>
-  </div>
+  </main>
 
-  <script src="js/utils.js"></script>
-  <script src="js/photo.js"></script>
-  <script src="js/renderer.js"></script>
-  <script src="js/app.js"></script>
+  <footer>
+    <div><b>穹狼科创教育</b> · 乐高搭建 / 机器人编程 / 图形化编程 / C++ 信奥 / VEX 竞赛</div>
+    <div>点击卡片可在线编辑并导出高清海报</div>
+  </footer>
+
+</div>
 </body>
 </html>
