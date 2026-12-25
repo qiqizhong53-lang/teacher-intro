@@ -1,0 +1,541 @@
+/* 教师介绍海报生成器样式 */
+
+@font-face {
+  font-family: 'HarmonyOS Sans SC';
+  src: url('../assets/fonts/HarmonyOS_Sans_SC_Regular.ttf') format('truetype');
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'HarmonyOS Sans SC';
+  src: url('../assets/fonts/HarmonyOS_Sans_SC_Medium.ttf') format('truetype');
+  font-weight: 500;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'HarmonyOS Sans SC';
+  src: url('../assets/fonts/HarmonyOS_Sans_SC_Bold.ttf') format('truetype');
+  font-weight: 700;
+  font-display: swap;
+}
+
+:root {
+  --paper-w: 3600px;
+  --paper-h: 5088px;
+
+  --title-x: 504px;
+  --title-y: 407px;
+  --title-w: 2520px;
+  --title-h: 682px;
+
+  --frame-x: 2088px;
+  --frame-y: 1170px;
+  --frame-w: 1296px;
+  --frame-h: 1394px;
+
+  --tag-x: 216px;
+  --tag-w: 360px;
+  --tag-h: 158px;
+  --tag1-y: 1577px;
+  --tag2-y: 1984px;
+  --tag3-y: 2390px;
+  --tag4-y: 2798px;
+
+  --info-x: 2088px;
+  --info-y: 2798px;
+
+  --mascot-x: 1980px;
+  --mascot-y: 3358px;
+  --mascot-w: 1548px;
+  --mascot-h: 1758px;
+
+  --primary: #1e6ee6;
+  --primary-dark: #1453b3;
+  --bg: #e2e8f0;
+  --panel-bg: #ffffff;
+  --text: #1f2937;
+  --border: #d1d5db;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html, body {
+  height: 100%;
+  font-family: "HarmonyOS Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  overflow: hidden;
+  /* 移动端：阻止下拉刷新 / 双指手势误触发刷新 */
+  overscroll-behavior: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* 可拖拽元素：移动端允许触摸拖动，不被浏览器当作滚动/缩放 */
+.draggable {
+  touch-action: none;
+}
+
+.workspace {
+  width: 100vw;
+  height: 100vh;
+  position: relative;
+}
+
+/* 海报舞台（上方，留出底部工具栏高度） */
+.stage-wrapper {
+  width: 100%;
+  height: calc(100vh - 68px);
+  overflow: auto;
+  position: relative;
+  background: var(--bg);
+  /* 手机端：禁止下拉刷新的 overscroll 传播 */
+  overscroll-behavior: none;
+}
+
+.stage {
+  width: var(--paper-w);
+  height: var(--paper-h);
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform-origin: center center;
+  transform: translate(-50%, -50%) scale(var(--scale, 0.2));
+  background: #fff;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.18);
+}
+
+.layer {
+  position: absolute;
+  user-select: none;
+  pointer-events: none;
+}
+
+.layer.bg {
+  top: 0;
+  left: 0;
+  width: var(--paper-w);
+  height: var(--paper-h);
+}
+
+.layer.title {
+  left: var(--title-x);
+  top: var(--title-y);
+  width: var(--title-w);
+  height: var(--title-h);
+}
+
+/* 可编辑文字通用样式 */
+[contenteditable="true"] {
+  outline: none;
+  border-radius: 4px;
+  transition: background 0.15s;
+  cursor: text;
+}
+
+[contenteditable="true"]:hover {
+  background: rgba(30, 110, 230, 0.08);
+}
+
+[contenteditable="true"]:focus {
+  background: rgba(30, 110, 230, 0.14);
+}
+
+/* 照片框 */
+/* 照片框：固定不可移动，可双击上传、拖动照片平移 */
+.photo-frame.draggable {
+  position: absolute;
+  left: var(--frame-x);
+  top: var(--frame-y);
+  width: var(--frame-w);
+  height: var(--frame-h);
+  overflow: hidden;
+  cursor: grab;
+}
+
+.photo-frame.draggable.panning {
+  cursor: grabbing;
+}
+
+.photo-frame:hover {
+  outline: 2px dashed rgba(30, 110, 230, 0.7);
+  outline-offset: 0;
+}
+
+.photo-frame .photo {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: auto;
+  cursor: inherit;
+}
+
+.photo-frame .frame {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+/* 头像框空态提示 */
+.photo-frame .photo-hint {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-size: 40px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  background: rgba(30, 110, 230, 0.25);
+  pointer-events: none;
+  z-index: 3;
+}
+
+/* 标签：胶囊在上，内容在下（垂直排列） */
+.tag-row {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  color: #1e3a5f;
+}
+
+.tag-row .tag-pill {
+  position: relative;
+  width: 408px;
+  height: 180px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.tag-row .tag-pill .tag-bg {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+}
+
+.tag-row .tag-title {
+  position: relative;
+  z-index: 1;
+  font-size: 80px;
+  font-weight: 800;
+  line-height: 1;
+  color: #fff;
+  text-align: center;
+  cursor: text;
+  transform: translateY(-4px); /* CJK 字形视觉中心微调：往上移动一点 */
+}
+
+.tag-row .tag-desc {
+  margin-top: 24px;
+  max-width: 1700px;
+  font-size: 58px;
+  line-height: 1.5;
+  color: #1e3a5f;
+  white-space: pre-wrap;
+}
+
+/* 姓名专业岗位：左列标签（粗体）/ 右列内容（非粗体） */
+.info-block {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1500px;
+  color: #1e3a5f;
+  font-size: 72px;
+  line-height: 1.6;
+  pointer-events: auto;
+}
+
+.info-block .info-row {
+  display: flex;
+  align-items: flex-start;
+  cursor: pointer;
+}
+
+.info-block .info-row.selected-row {
+  background: rgba(30, 110, 230, 0.08);
+  border-radius: 6px;
+  outline: 2px solid #1e6ee6;
+  outline-offset: 2px;
+}
+
+.info-block .info-label {
+  width: 280px;
+  flex-shrink: 0;
+  font-weight: 800;
+  color: #1e3a5f;
+}
+
+.info-block .info-value {
+  font-weight: 400;
+  color: #1e3a5f;
+  white-space: nowrap;
+}
+
+.layer.mascot {
+  left: var(--mascot-x);
+  top: var(--mascot-y);
+  width: var(--mascot-w);
+  height: var(--mascot-h);
+}
+
+/* 底部工具栏（固定在图片下方，不遮挡海报） */
+.floating-toolbar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 68px;
+  background: rgba(255, 255, 255, 0.98);
+  border-top: 1px solid var(--border);
+  box-shadow: 0 -6px 20px rgba(0, 0, 0, 0.08);
+  padding: 0 20px;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  z-index: 100;
+  overflow-x: auto;
+  white-space: nowrap;
+}
+
+.tool-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.tool-group label {
+  font-size: 12px;
+  font-weight: 600;
+  color: #6b7280;
+}
+
+.tool-group input[type="file"] {
+  font-size: 12px;
+  max-width: 160px;
+}
+
+.slider-group {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+}
+
+.slider-group input[type="range"] {
+  width: 100px;
+}
+
+.slider-group span {
+  font-size: 12px;
+  color: #374151;
+  min-width: 28px;
+}
+
+.btn {
+  padding: 10px 14px;
+  border: none;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s, transform 0.05s;
+  white-space: nowrap;
+}
+
+.btn:active {
+  transform: translateY(1px);
+}
+
+.btn-primary {
+  background: var(--primary);
+  color: #fff;
+}
+
+.btn-primary:hover {
+  background: var(--primary-dark);
+}
+
+.btn-secondary {
+  background: #e5e7eb;
+  color: #374151;
+}
+
+.btn-secondary:hover {
+  background: #d1d5db;
+}
+
+.btn-row {
+  display: flex;
+  gap: 8px;
+}
+
+.tag-actions,
+.info-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+/* 浮动操作按钮（选中标签 / 信息行时出现，紧贴选中元素上方） */
+.float-actions {
+  position: fixed;
+  display: none;
+  gap: 6px;
+  background: rgba(255, 255, 255, 0.98);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 6px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.18);
+  z-index: 200;
+  pointer-events: auto;
+}
+.float-actions.show { display: flex; }
+.float-actions button {
+  padding: 6px 14px;
+  font-size: 12px;
+  font-weight: 600;
+  border: none;
+  border-radius: 6px;
+  background: #e5e7eb;
+  color: #374151;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.float-actions button:hover { background: #d1d5db; }
+.float-actions button.danger { color: #b91c1c; }
+.float-actions button.danger:hover { background: #fee2e2; }
+
+/* Toast 轻提示 */
+.toast {
+  position: fixed;
+  top: 24px;
+  left: 50%;
+  transform: translateX(-50%) translateY(-20px);
+  background: rgba(31, 41, 55, 0.92);
+  color: #fff;
+  padding: 12px 20px;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 600;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.2);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s, transform 0.25s;
+  z-index: 10000;
+  max-width: 80vw;
+}
+
+.toast.show {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+/* Loading */
+.loading-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(255, 255, 255, 0.85);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  z-index: 9999;
+}
+
+.loading-overlay.active {
+  display: flex;
+}
+
+.loading-content {
+  text-align: center;
+}
+
+.spinner {
+  width: 48px;
+  height: 48px;
+  border: 4px solid rgba(30, 110, 230, 0.2);
+  border-top-color: var(--primary);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+  margin: 0 auto 12px;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+/* 滚动条 */
+.stage-wrapper::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+.stage-wrapper::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.stage-wrapper::-webkit-scrollbar-thumb {
+  background: rgba(0, 0, 0, 0.2);
+  border-radius: 5px;
+}
+
+.stage-wrapper::-webkit-scrollbar-thumb:hover {
+  background: rgba(0, 0, 0, 0.3);
+}
+
+/* 始终可编辑模式：所有元素悬停显示拖拽轮廓，文字始终可编辑 */
+.draggable {
+  cursor: move;
+}
+
+.draggable:hover {
+  outline: 2px dashed rgba(30, 110, 230, 0.7);
+  outline-offset: 0;
+}
+
+.draggable.selected,
+.tag-row.selected,
+.info-row.selected-row {
+  outline: 3px solid #1e6ee6;
+  outline-offset: 0;
+}
+
+/* 照片框：点击上传，拖拽移动 */
+.photo-frame .photo {
+  cursor: pointer;
+}
+
+/* 拖拽进行中 */
+.dragging {
+  opacity: 0.85;
+}
+
+/* 手机长按拖拽：进入拖拽态时禁止文字选中 */
+body.drag-armed [contenteditable="true"] {
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* 手机长按待命中（按住未抬起）的视觉提示 */
+.longpress-pending {
+  outline: 2px dashed rgba(30, 110, 230, 0.7);
+  outline-offset: 0;
+}
