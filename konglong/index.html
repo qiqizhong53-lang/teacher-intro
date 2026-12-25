@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>穹狼科创教师介绍海报生成器</title>
-  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/style.css?v=5">
 </head>
 <body>
   <div class="workspace">
@@ -38,7 +38,9 @@
   <div class="floating-toolbar" id="toolbar">
     <div class="tool-group">
       <div class="btn-row">
-        <button class="btn btn-secondary" id="btn-align">自动对齐</button>
+        <button class="btn btn-secondary" id="btn-align-left" title="所有标签左边缘对齐">左对齐</button>
+        <button class="btn btn-secondary" id="btn-align-vdist" title="标签上下间距平均分布">垂直等距</button>
+        <button class="btn btn-secondary" id="btn-align" title="左对齐 + 垂直等距">自动对齐</button>
       </div>
     </div>
     <div class="tool-group slider-group">
@@ -70,9 +72,22 @@
     </div>
   </div>
 
-  <script src="js/utils.js"></script>
-  <script src="js/photo.js"></script>
-  <script src="js/renderer.js"></script>
-  <script src="js/app.js"></script>
+
+  <!-- 导出结果浮层：不依赖浏览器下载，直接看图另存 -->
+  <div class="result-overlay" id="result-overlay">
+    <div class="result-tip" id="result-tip">已生成 3600×5088 海报</div>
+    <div class="result-img-wrap"><img id="result-img" alt="海报预览"></div>
+    <div class="result-tip">点「下载图片」保存；若没反应，在图片上右键（手机长按）→「图片另存为」</div>
+    <div class="result-actions">
+      <a class="dl" id="result-dl" download="poster.jpg">下载图片</a>
+      <button class="cp" id="result-copy">复制图片</button>
+      <button class="cl" id="result-close">关闭</button>
+    </div>
+  </div>
+
+  <script src="js/utils.js?v=5"></script>
+  <script src="js/photo.js?v=5"></script>
+  <script src="js/renderer.js?v=5"></script>
+  <script src="js/app.js?v=5"></script>
 </body>
 </html>

@@ -69,6 +69,8 @@
     btnFloatDup: document.getElementById('btn-float-dup'),
     btnFloatDel: document.getElementById('btn-float-del'),
     btnAlign: document.getElementById('btn-align'),
+    btnAlignLeft: document.getElementById('btn-align-left'),
+    btnAlignVdist: document.getElementById('btn-align-vdist'),
     toast: document.getElementById('toast'),
     resultOverlay: document.getElementById('result-overlay'),
     resultImg: document.getElementById('result-img'),
@@ -211,7 +213,7 @@
       const text = (e.clipboardData || window.clipboardData).getData('text/plain');
       document.execCommand('insertText', false, text);
     });
-    el.addEventListener('blur', readStateFromDOM);
+    el.addEventListener('blur', () => { readStateFromDOM(); scheduleSave(); });
     el.addEventListener('keydown', (e) => {
       if (e.key === 'Enter' && !el.classList.contains('tag-desc')) {
         e.preventDefault();
@@ -288,6 +290,7 @@
       function up() {
         clearTimeout(longPressTimer);
         cleanup();
+        if (moved) scheduleSave();
       }
       function cleanup() {
         document.body.classList.remove('drag-armed');
@@ -365,56 +368,6 @@
     toastTimer = setTimeout(() => els.toast.classList.remove('show'), 2600);
   }
 
-  // 导出结果浮层：先把成品图显示出来，再让用户下载 / 右键另存 / 复制
-  // （内嵌预览面板、沙箱 iframe 常会静默拦截 <a download>，直接下载会"点了没反应"）
-  let lastExportCanvas = null;
-  let lastResultUrl = '';
-
-  function openResult(canvas, filename) {
-    lastExportCanvas = canvas;
-    const show = (url) => {
-      if (lastResultUrl && lastResultUrl !== url) URL.revokeObjectURL(lastResultUrl);
-      lastResultUrl = url.indexOf('blob:') === 0 ? url : '';
-      els.resultImg.src = url;
-      els.resultDl.href = url;
-      els.resultDl.setAttribute('download', filename);
-      els.resultTip.textContent = '已生成 3600×5088 海报：' + filename;
-      els.resultOverlay.classList.add('active');
-    };
-    try {
-      canvas.toBlob((blob) => {
-        if (blob) {
-          show(URL.createObjectURL(blob));
-          return;
-        }
-        try {
-          show(canvas.toDataURL('image/jpeg', 0.95));
-        } catch (e) {
-          alert('导出失败：画布被浏览器标记为跨域。请用本地 HTTP 地址打开本页（http://127.0.0.1:8137/konglong/）再导出。');
-        }
-      }, 'image/jpeg', 0.95);
-    } catch (e) {
-      alert('导出失败：' + e.message + '\n请用本地 HTTP 地址打开本页（http://127.0.0.1:8137/konglong/）再导出。');
-    }
-  }
-
-  async function copyResultImage() {
-    if (!lastExportCanvas) return;
-    if (!navigator.clipboard || !window.ClipboardItem) {
-      showToast('当前环境不支持复制图片，请用「下载图片」或在图上右键另存');
-      return;
-    }
-    try {
-      const blob = await new Promise((res) => lastExportCanvas.toBlob(res, 'image/png'));
-      if (!blob) throw new Error('生成 PNG 失败');
-      await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
-      showToast('已复制到剪贴板，可直接粘贴到微信 / 文档');
-    } catch (e) {
-      console.warn(e);
-      showToast('复制失败，请用「下载图片」或在图上右键另存');
-    }
-  }
-
   // 标签：复制 / 删除（操作当前 selectedKey）
   function dupTag() {
     if (!selectedKey || !selectedKey.startsWith('tag-')) return;
@@ -426,7 +379,7 @@
     renderTags();
     applyLayout();
     selectElement('tag-' + (i + 1));
-    showToast('已复制标签');
+    scheduleSave(); showToast('已复制标签');
   }
 
   function delTag() {
@@ -437,7 +390,7 @@
     renderTags();
     applyLayout();
     clearSelection();
-    showToast('已删除标签');
+    scheduleSave(); showToast('已删除标签');
   }
 
   // 信息行：复制 / 删除（操作当前 selectedKey）
@@ -449,7 +402,7 @@
     renderInfo();
     applyLayout();
     selectElement('info-' + (i + 1));
-    showToast('已复制信息行');
+    scheduleSave(); showToast('已复制信息行');
   }
 
   function delInfoRow() {
@@ -464,7 +417,7 @@
     renderInfo();
     applyLayout();
     clearSelection();
-    showToast('已删除信息行');
+    scheduleSave(); showToast('已删除信息行');
   }
 
   // 浮动按钮的统一入口
@@ -479,27 +432,101 @@
     else if (selectedKey.startsWith('info-')) delInfoRow();
   }
 
-  // 自动对齐：所有元素对齐到模板位置；标签列额外对齐到同一 x
-  function alignLayout() {
-    if (state.layout.tags.length > 1) {
-      const targetX = state.layout.tags[0].x;
-      state.layout.tags.forEach(t => { t.x = targetX; });
-    }
-    // 标题、照片框、信息块、吉祥物：对齐到模板默认位置
-    ['title', 'photoFrame', 'info', 'mascot'].forEach(k => {
-      if (state.layout[k] && defaultLayout[k]) {
-        state.layout[k].x = defaultLayout[k].x;
-        state.layout[k].y = defaultLayout[k].y;
-      }
+  // ===== 自动对齐 =====
+  // 1) 纵向左对齐：所有标签的左边缘对齐到最靠左的那个
+  // 2) 垂直等距分布：保持第一个标签顶部、最后一个标签底部不动，中间间距平均分配
+  // 3) 自动对齐：以上两步一起做
+  // 标签高度用 DOM 实测（胶囊 + 折行后的文案），比按常量推算更准
+  function measureTagHeights() {
+    const rows = els.tagsLayer.querySelectorAll('.tag-row');
+    return state.layout.tags.map((t, i) => {
+      const row = rows[i];
+      return row ? row.offsetHeight : 420;
     });
-    applyLayout();
-    showToast('已自动对齐所有元素');
   }
 
-  // 布局持久化
+  function alignTagsLeft(silent) {
+    const tags = state.layout.tags;
+    if (tags.length < 2) {
+      if (!silent) showToast('至少需要两个标签才能左对齐');
+      return false;
+    }
+    const minX = Math.min.apply(null, tags.map(t => t.x));
+    tags.forEach(t => { t.x = minX; });
+    applyLayout();
+    if (!silent) showToast('已纵向左对齐');
+    return true;
+  }
+
+  function distributeTagsVertical(silent) {
+    const tags = state.layout.tags;
+    const n = tags.length;
+    if (n < 2) {
+      if (!silent) showToast('至少需要两个标签才能等距分布');
+      return false;
+    }
+    const hs = measureTagHeights();
+    // 按当前从上到下的顺序排列（用户可能上下调换过标签）
+    const order = tags.map((_, i) => i).sort((a, b) => tags[a].y - tags[b].y);
+    const first = order[0];
+    const last = order[n - 1];
+    const top = tags[first].y;
+    const bottom = tags[last].y + hs[last] * tags[last].scale;
+    const total = order.reduce((s, i) => s + hs[i] * tags[i].scale, 0);
+    let gap = (bottom - top - total) / (n - 1);
+    let clamped = false;
+    if (gap < 0) { gap = 0; clamped = true; }
+    let y = top;
+    order.forEach((i) => {
+      tags[i].y = Math.round(y);
+      y += hs[i] * tags[i].scale + gap;
+    });
+    applyLayout();
+    if (!silent) {
+      showToast(clamped ? '标签内容太多，已按最小间距（0）排列' : '已垂直等距分布');
+    }
+    return true;
+  }
+
+  function alignLayout() {
+    const ok1 = alignTagsLeft(true);
+    const ok2 = distributeTagsVertical(true);
+    if (!ok1 && !ok2) {
+      showToast('至少需要两个标签才能自动对齐');
+      return;
+    }
+    showToast('已自动对齐：纵向左对齐 + 垂直等距');
+    scheduleSave();
+  }
+
+  // ===== 布局/内容持久化（自动保存到本机浏览器） =====
+  // v2 存储格式：{ v:2, layout, tags, infoLabels, infoValues, photoPanX, photoPanY, photoZoom }
+  // 旧格式（只有 layout 对象）也兼容读取
+  let saveTimer = null;
+
+  function collectSnapshot() {
+    return {
+      v: 2,
+      layout: state.layout,
+      tags: state.tags,
+      infoLabels: state.infoLabels,
+      infoValues: state.infoValues,
+      photoPanX: state.photoPanX,
+      photoPanY: state.photoPanY,
+      photoZoom: state.photoZoom
+    };
+  }
+
+  function scheduleSave() {
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(() => {
+      try { localStorage.setItem(LS_KEY, JSON.stringify(collectSnapshot())); } catch (e) { /* 存储满了就忽略 */ }
+    }, 250);
+  }
+
   function saveLayout() {
     try {
-      localStorage.setItem(LS_KEY, JSON.stringify(state.layout));
+      localStorage.setItem(LS_KEY, JSON.stringify(collectSnapshot()));
       showToast('布局已保存到本地，刷新后仍保留');
     } catch (e) {
       showToast('保存失败：' + e.message);
@@ -526,6 +553,54 @@
     showToast('已重置为默认布局');
   }
 
+  // ===== 导出结果浮层 =====
+  // 先把成品图显示出来，再让用户下载 / 右键另存 / 复制
+  // （内嵌预览面板、沙箱 iframe 常会静默拦截 <a download> 直接下载，点了像"导出失败"）
+  let lastExportCanvas = null;
+  let lastResultUrl = '';
+
+  function openResult(canvas, filename) {
+    lastExportCanvas = canvas;
+    const show = (url) => {
+      if (lastResultUrl && lastResultUrl !== url) URL.revokeObjectURL(lastResultUrl);
+      lastResultUrl = url.indexOf('blob:') === 0 ? url : '';
+      els.resultImg.src = url;
+      els.resultDl.href = url;
+      els.resultDl.setAttribute('download', filename);
+      els.resultTip.textContent = '已生成 3600×5088 海报：' + filename;
+      els.resultOverlay.classList.add('active');
+    };
+    try {
+      canvas.toBlob((blob) => {
+        if (blob) { show(URL.createObjectURL(blob)); return; }
+        try {
+          show(canvas.toDataURL('image/jpeg', 0.95));
+        } catch (e) {
+          alert('导出失败：生成图片数据被浏览器拦截，请刷新页面重试。');
+        }
+      }, 'image/jpeg', 0.95);
+    } catch (e) {
+      alert('导出失败：' + e.message);
+    }
+  }
+
+  async function copyResultImage() {
+    if (!lastExportCanvas) return;
+    if (!navigator.clipboard || !window.ClipboardItem) {
+      showToast('当前环境不支持复制图片，请用「下载图片」或在图上右键另存');
+      return;
+    }
+    try {
+      const blob = await new Promise((res) => lastExportCanvas.toBlob(res, 'image/png'));
+      if (!blob) throw new Error('生成 PNG 失败');
+      await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+      showToast('已复制到剪贴板，可直接粘贴到微信 / 文档');
+    } catch (e) {
+      console.warn(e);
+      showToast('复制失败，请用「下载图片」或在图上右键另存');
+    }
+  }
+
   // 舞台自适应缩放（基础适配 × 用户缩放倍率）
   function fitStage() {
     const wrapper = document.querySelector('.stage-wrapper');
@@ -548,7 +623,19 @@
       const saved = localStorage.getItem(LS_KEY);
       if (saved) {
         const parsed = JSON.parse(saved);
-        if (parsed && parsed.title && Array.isArray(parsed.tags)) {
+        if (parsed && parsed.v === 2 && parsed.layout && Array.isArray(parsed.layout.tags)) {
+          // 新版快照
+          state.layout = parsed.layout;
+          if (Array.isArray(parsed.tags) && parsed.tags.length === state.layout.tags.length) {
+            state.tags = parsed.tags;
+          }
+          if (Array.isArray(parsed.infoLabels)) state.infoLabels = parsed.infoLabels;
+          if (Array.isArray(parsed.infoValues)) state.infoValues = parsed.infoValues;
+          if (typeof parsed.photoPanX === 'number') state.photoPanX = parsed.photoPanX;
+          if (typeof parsed.photoPanY === 'number') state.photoPanY = parsed.photoPanY;
+          if (typeof parsed.photoZoom === 'number') state.photoZoom = parsed.photoZoom;
+        } else if (parsed && parsed.title && Array.isArray(parsed.tags)) {
+          // 旧版只存了 layout
           state.layout = parsed;
           if (state.layout.tags.length !== state.tags.length) {
             state.tags = state.layout.tags.map((_, i) => state.tags[i] || { title: '标签', desc: '请输入内容' });
@@ -560,6 +647,7 @@
     renderTags();
     renderInfo();
     applyLayout();
+    window.posterOnChange = scheduleSave; // 照片缩放/拖动后也自动保存
     bindPhotoEvents(els, state);
 
     // 标题/照片框/吉祥物可拖拽；info 块由 info-行负责拖动
@@ -580,17 +668,21 @@
     els.floatActions.addEventListener('mousedown', (e) => e.stopPropagation());
 
     els.btnAlign.addEventListener('click', alignLayout);
+    if (els.btnAlignLeft) els.btnAlignLeft.addEventListener('click', () => { if (alignTagsLeft(false)) scheduleSave(); });
+    if (els.btnAlignVdist) els.btnAlignVdist.addEventListener('click', () => { if (distributeTagsVertical(false)) scheduleSave(); });
 
     els.resultClose.addEventListener('click', () => els.resultOverlay.classList.remove('active'));
     els.resultCopy.addEventListener('click', copyResultImage);
+    // 点浮层深色背景也可关闭
+    els.resultOverlay.addEventListener('click', (e) => { if (e.target === els.resultOverlay) els.resultOverlay.classList.remove('active'); });
 
     els.btnExport.addEventListener('click', async () => {
       readStateFromDOM();
       els.loading.classList.add('active');
       try {
         const canvas = await renderToCanvas(state);
-        const name = `教师介绍_${state.infoValues[0] || '未命名'}.jpg`;
-        openResult(canvas, name);
+        const safeName = String(state.infoValues[0] || '未命名').replace(/[\\/:*?"<>|\s]+/g, '_');
+        openResult(canvas, '教师介绍_' + safeName + '.jpg');
       } catch (err) {
         console.error(err);
         alert('导出失败：' + err.message);

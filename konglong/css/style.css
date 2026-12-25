@@ -539,3 +539,64 @@ body.drag-armed [contenteditable="true"] {
   outline: 2px dashed rgba(30, 110, 230, 0.7);
   outline-offset: 0;
 }
+
+/* ===== 导出结果浮层（替代直接下载，兼容内嵌预览环境） ===== */
+.result-overlay {
+  position: fixed;
+  inset: 0;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 20px;
+  background: rgba(15, 23, 42, 0.88);
+  z-index: 20000;
+}
+.result-overlay.active { display: flex; }
+.result-overlay .result-tip {
+  color: #e5e7eb;
+  font-size: 13px;
+  line-height: 1.6;
+  text-align: center;
+  max-width: 900px;
+}
+.result-overlay .result-img-wrap {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+}
+.result-overlay img {
+  max-width: 100%;
+  max-height: 100%;
+  background: #fff;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5);
+}
+.result-overlay .result-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.result-overlay .result-actions .dl,
+.result-overlay .result-actions button {
+  padding: 10px 20px;
+  border-radius: 8px;
+  border: none;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  text-decoration: none;
+  font-family: inherit;
+}
+.result-overlay .result-actions .dl { background: #1e6ee6; color: #fff; }
+.result-overlay .result-actions .dl:hover { background: #1453b3; }
+.result-overlay .result-actions .cp { background: #e5e7eb; color: #1f2937; }
+.result-overlay .result-actions .cl {
+  background: transparent;
+  color: #e5e7eb;
+  border: 1px solid rgba(255, 255, 255, 0.45);
+}

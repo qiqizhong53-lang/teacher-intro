@@ -6,6 +6,8 @@ function bindPhotoEvents(els, state) {
 
   const { photoInput, photoFrame, photoCanvas, zoomInput, zoomValue, photoHint } = els;
   let renderToken = 0;
+  function notifyChange() { if (typeof window.posterOnChange === 'function') window.posterOnChange(); }
+
 
   // 把照片渲染到画布（与 renderer.js 导出的 drawMaskedPhoto 同流程）
   async function renderPhoto() {
@@ -65,6 +67,7 @@ function bindPhotoEvents(els, state) {
         state.photoPanY = 0;
         state.photoZoom = 1;
         renderPhoto();
+        notifyChange();
         // 成功提示
         const toast = document.getElementById('toast');
         if (toast) {
@@ -97,6 +100,7 @@ function bindPhotoEvents(els, state) {
     state.photoZoom = parseFloat(zoomInput.value);
     zoomValue.textContent = state.photoZoom.toFixed(1);
     renderPhoto();
+    notifyChange();
   });
 
   // 鼠标滚轮缩放（双指捏合会触发 ctrlKey 的 wheel 事件，放行给浏览器）
@@ -109,6 +113,7 @@ function bindPhotoEvents(els, state) {
     newZoom = Math.max(0.5, Math.min(3, newZoom));
     state.photoZoom = parseFloat(newZoom.toFixed(2));
     renderPhoto();
+    notifyChange();
   }, { passive: false });
 
   // 双击上传照片（头像框固定，双击才触发上传）
@@ -163,6 +168,7 @@ function bindPhotoEvents(els, state) {
       isPanning = false;
       photoFrame.classList.remove('panning');
     }
+    if (panMoved) notifyChange();
     // 空头像框：单击/点击直接上传（手机端没有可靠的 dblclick）
     if (!state.photoSrc && !panMoved) {
       photoInput.click();
